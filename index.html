@@ -77,9 +77,7 @@
   .notiz-knopf:hover { color: var(--akzent); }
   .notiz { margin-top: 6px; }
   .notiz textarea { background: var(--notiz); min-height: 56px; }
-  .fremd-notiz { margin-top: 6px; background: var(--gast); border-radius: 8px; padding: 8px 10px; font-size: 14px; white-space: pre-wrap; }
-  .fremd-notiz b { font-weight: 600; }
-
+  
   .erl { margin-top: 6px; }
   .erl .hier { font-size: 14px; color: var(--leise); margin: 4px 0 6px; }
   .erl .hier em { font-style: italic; }
@@ -179,7 +177,6 @@
   <div class="wahl" id="pdf-boegen"></div>
   <div class="wahl">
     <label class="cb"><input type="checkbox" id="pdf-notizen" checked> Meine Notizen mitdrucken</label>
-    <label class="cb"><input type="checkbox" id="pdf-gast" checked> Anmerkungen der befragten Person mitdrucken</label>
     <label class="cb"><input type="checkbox" id="pdf-aq"> AQ-Punktzahl mitdrucken</label>
   </div>
   <p class="klein">Im Druckfenster als Drucker <b>„Als PDF speichern“</b> (bzw. „Microsoft Print to PDF“) wählen.</p>
@@ -192,43 +189,15 @@
 <!-- Teilen-Dialog (eigener Modus) -->
 <dialog id="d-teilen"><div class="dlg">
   <h2>Fremdanamnesebogen per Link verschicken</h2>
-  <p>Die andere Person sieht nur den Fremdanamnesebogen – leer, ohne deine Antworten und Notizen, und ohne die anderen Bögen. Wenn sie fertig ist, schickt sie dir einen Antwort-Link zurück.</p>
+  <p>Die andere Person sieht nur den Fremdanamnesebogen – leer, ohne deine Antworten und Notizen, und ohne die anderen Bögen. Wenn sie fertig ist, speichert sie den ausgefüllten Bogen als PDF und schickt dir die Datei.</p>
   <div id="teilen-warn"></div>
   <textarea class="link" id="teilen-link" readonly></textarea>
   <div class="fuss">
+    <button class="knopf" data-schliessen>Schließen</button>
     <button class="knopf haupt" id="teilen-kopieren">Link kopieren</button>
   </div>
-  <hr style="border:none;border-top:1px solid var(--linie);margin:16px 0">
-  <b>Antwort bekommen?</b>
-  <p class="klein" style="margin:4px 0 6px">Antwort-Link hier einfügen – die Antworten werden in diesen Bogen übernommen.</p>
-  <textarea class="link" id="antwort-eingabe" placeholder="…#antwort=…"></textarea>
-  <div class="fuss">
-    <button class="knopf" data-schliessen>Schließen</button>
-    <button class="knopf haupt" id="antwort-uebernehmen">Antwort übernehmen …</button>
-  </div>
 </div></dialog>
 
-<!-- Zurückschicken-Dialog (Gastmodus) -->
-<dialog id="d-zurueck"><div class="dlg">
-  <h2>Antworten zurückschicken</h2>
-  <p>Dieser Link enthält deine Antworten. Schick ihn der Person, die dich um das Ausfüllen gebeten hat (z.&nbsp;B. per Messenger oder E-Mail). Die Antworten stecken nur im Link selbst und werden auf keinem Server gespeichert.</p>
-  <textarea class="link" id="zurueck-link" readonly></textarea>
-  <div class="fuss">
-    <button class="knopf" data-schliessen>Schließen</button>
-    <button class="knopf" id="zurueck-teilen" hidden>Teilen …</button>
-    <button class="knopf haupt" id="zurueck-kopieren">Link kopieren</button>
-  </div>
-</div></dialog>
-
-<!-- Import-Dialog (eigener Modus, Antwort-Link geöffnet) -->
-<dialog id="d-import"><div class="dlg">
-  <h2>Antworten übernehmen?</h2>
-  <div id="import-text"></div>
-  <div class="fuss">
-    <button class="knopf" id="import-nein">Nicht übernehmen</button>
-    <button class="knopf haupt" id="import-ja">Übernehmen</button>
-  </div>
-</div></dialog>
 
 <!-- Sicherungs-Dialog -->
 <dialog id="d-sicherung"><div class="dlg">
@@ -467,10 +436,6 @@ function notizBaustein(bid, key) {
   if (!box.hidden) requestAnimationFrame(() => autoHoehe(ta));
   beschriften();
   const teile = [el("div", { class: "notiz-zeile" }, knopf), box];
-  if (!GAST && (d.g[key] || "").trim()) {
-    const wer = S.b[bid].f.befragt || S.b[bid].f.unterschrift || "befragte Person";
-    teile.push(el("div", { class: "fremd-notiz" }, el("b", { text: `Anmerkung (${wer}): ` }), d.g[key]));
-  }
   return teile;
 }
 
@@ -502,7 +467,7 @@ function zeigen() {
   if (GAST) {
     m.append(el("div", { class: "karte gast-banner" },
       el("b", { text: "Du wurdest gebeten, diesen Fragebogen auszufüllen." }),
-      el("p", { style: "margin:6px 0 0", text: "Deine Eingaben werden nur auf diesem Gerät gespeichert, du kannst also jederzeit unterbrechen und später weitermachen. Wenn du fertig bist, tippe unten rechts auf „Antworten zurückschicken“. Zu jeder Frage kannst du über „＋ Anmerkung“ etwas ergänzen." })));
+      el("p", { style: "margin:6px 0 0", text: "Deine Eingaben werden nur auf diesem Gerät gespeichert, du kannst also jederzeit unterbrechen und später weitermachen. Zu jeder Frage kannst du über „＋ Anmerkung“ etwas ergänzen. Wenn du fertig bist, tippe oben auf „Als PDF speichern“ und schick die PDF-Datei an die Person, die dich um das Ausfüllen gebeten hat." })));
   }
 
   const kopf = el("div", { class: "karte bogen-kopf" },
@@ -608,7 +573,6 @@ $("#k-pdf").addEventListener("click", () => {
     const [n, g] = fortschritt(B[id]);
     box.append(el("label", { class: "cb" }, el("input", { type: "checkbox", value: id, checked: (GAST || n > 0 || id === S.aktiv) ? true : null }), `${B[id].kurz} (${n}/${g} beantwortet)`));
   }
-  $("#pdf-gast").closest("label").hidden = GAST;
   $("#pdf-aq").closest("label").hidden = !SICHTBAR.includes("aq");
   $("#pdf-notizen").nextSibling.textContent = GAST ? " Meine Anmerkungen mitdrucken" : " Meine Notizen mitdrucken";
   $("#d-pdf").showModal();
@@ -616,7 +580,7 @@ $("#k-pdf").addEventListener("click", () => {
 $("#pdf-los").addEventListener("click", () => {
   const ids = [...document.querySelectorAll("#pdf-boegen input:checked")].map(i => i.value);
   if (!ids.length) return;
-  druckBauen(ids, { notizen: $("#pdf-notizen").checked, gast: !GAST && $("#pdf-gast").checked, aq: $("#pdf-aq").checked });
+  druckBauen(ids, { notizen: $("#pdf-notizen").checked, aq: $("#pdf-aq").checked });
   $("#d-pdf").close();
   const alt = document.title;
   const name = S.b.fremd?.f?.name || S.b.cbs?.f?.name || S.b.aq?.f?.name || [S.b.rads?.f?.vorname, S.b.rads?.f?.nachname].filter(Boolean).join(" ");
@@ -629,7 +593,6 @@ function kreuzWort(an, wort) { return `<span style="white-space:nowrap">${kreuz(
 function notizDruck(d, key, o) {
   let h = "";
   if (o.notizen && (d.n[key] || "").trim()) h += `<div class="d-notiz"><b>${GAST ? "Anmerkung" : "Notiz"}:</b> ${esc(d.n[key])}</div>`;
-  if (o.gast && (d.g[key] || "").trim()) h += `<div class="d-notiz"><b>Anmerkung ${esc(d.f.befragt ? "von " + d.f.befragt : "der befragten Person")}:</b> ${esc(d.g[key])}</div>`;
   return h;
 }
 function felderDruck(b, d, felder, ort = "f") {
@@ -692,31 +655,6 @@ function druckBauen(ids, o) {
   $("#druck").innerHTML = h;
 }
 
-/* ---------- Link-Kodierung (Daten nur im #-Teil, geht an keinen Server) ---------- */
-function b64url(bytes) {
-  let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function vonB64url(t) {
-  const s = atob(t.replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(s, c => c.charCodeAt(0));
-}
-async function packen(obj) {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  if ("CompressionStream" in window) {
-    const strom = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
-    return "z" + b64url(new Uint8Array(await new Response(strom).arrayBuffer()));
-  }
-  return "j" + b64url(bytes);
-}
-async function auspacken(t) {
-  let bytes = vonB64url(t.slice(1));
-  if (t[0] === "z") {
-    const strom = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    bytes = new Uint8Array(await new Response(strom).arrayBuffer());
-  }
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
 function basisUrl() { return location.href.split("#")[0]; }
 async function kopieren(text, knopf) {
   try { await navigator.clipboard.writeText(text); }
@@ -727,61 +665,12 @@ async function kopieren(text, knopf) {
 /* Teilen (eigener Modus) */
 $("#k-teilen").addEventListener("click", () => {
   $("#teilen-link").value = (ONLINE_ADRESSE || basisUrl()) + "#teil=" + TEILBAR.join(",");
-  $("#antwort-eingabe").value = "";
   $("#teilen-warn").innerHTML = (!ONLINE_ADRESSE && location.protocol === "file:")
-    ? `<p class="warn">Die Seite liegt gerade nur als Datei auf deinem Rechner – ein Link darauf funktioniert bei anderen nicht. Dafür muss die Seite einmal online liegen (z.&nbsp;B. GitHub Pages). Deine Antworten wandern dabei nicht mit: Die Seite selbst ist leer, Antworten stecken nur in den Links.</p>` : "";
+    ? `<p class="warn">Die Seite liegt gerade nur als Datei auf deinem Rechner – ein Link darauf funktioniert bei anderen nicht. Dafür muss die Seite einmal online liegen (z.&nbsp;B. GitHub Pages). Deine Antworten wandern dabei nicht mit: Online liegt nur der leere Bogen.</p>` : "";
   $("#d-teilen").showModal();
 });
 $("#teilen-kopieren").addEventListener("click", e => { if ($("#teilen-link").value) kopieren($("#teilen-link").value, e.currentTarget); });
 
-/* Zurückschicken (Gastmodus) */
-async function zurueckLink() {
-  const daten = { v: 1, von: gastName(), b: {} };
-  for (const id of gastTeile) daten.b[id] = S.b[id];
-  return basisUrl() + "#antwort=" + await packen(daten);
-}
-function gastName() {
-  const f = S.b.fremd?.f || {};
-  return f.befragt || f.unterschrift || S.b.cbs?.f?.name || S.b.aq?.f?.name || [S.b.rads?.f?.vorname, S.b.rads?.f?.nachname].filter(Boolean).join(" ") || "";
-}
-
-/* Import eines Antwort-Links (eigener Modus) */
-let importDaten = null;
-async function importPruefen(t = hashParams.get("antwort")) {
-  if (t && GAST) {   // Antwort-Link in der Ausfüll-Fassung geöffnet
-    alert("Das ist ein Antwort-Link. Er gehört in deine eigene Fragebogen-Datei: dort „Teilen …“ öffnen und den Link bei „Antwort bekommen?“ einfügen.");
-    history.replaceState(null, "", basisUrl()); return;
-  }
-  if (!t || GAST) return;
-  try { importDaten = await auspacken(t); }
-  catch (e) { alert("Der Antwort-Link ist beschädigt oder unvollständig (evtl. beim Kopieren abgeschnitten)."); history.replaceState(null, "", basisUrl()); return; }
-  const ids = Object.keys(importDaten.b || {}).filter(id => TEILBAR.includes(id));
-  const zeilen = ids.map(id => {
-    const vorher = fortschritt(B[id])[0];
-    const tmp = S.b[id]; S.b[id] = Object.assign(leer(), importDaten.b[id]);
-    const [n, g] = fortschritt(B[id]); S.b[id] = tmp;
-    return `<li><b>${esc(B[id].kurz)}</b>: ${n}/${g} Fragen beantwortet${vorher ? ` <span style="color:var(--warn)">– ersetzt deine bisherigen ${vorher} Antworten in diesem Bogen</span>` : ""}</li>`;
-  }).join("");
-  $("#import-text").innerHTML = `<p>Antworten${importDaten.von ? ` von <b>${esc(importDaten.von)}</b>` : ""}:</p><ul>${zeilen}</ul><p class="klein">Übernommen werden Antworten und Angaben. Deine eigenen Notizen bleiben erhalten; Anmerkungen der Person erscheinen getrennt (blau hinterlegt).</p>`;
-  $("#d-import").showModal();
-}
-$("#antwort-uebernehmen").addEventListener("click", () => {
-  const m = /antwort=([A-Za-z0-9_-]+)/.exec($("#antwort-eingabe").value);
-  if (!m) { alert("Das ist kein Antwort-Link (er muss „#antwort=…“ enthalten)."); return; }
-  $("#d-teilen").close();
-  importPruefen(m[1]);
-});
-$("#import-ja").addEventListener("click", () => {
-  for (const [id, d] of Object.entries(importDaten.b || {})) {
-    if (!TEILBAR.includes(id)) continue;
-    const meine = S.b[id].n;
-    S.b[id] = Object.assign(leer(), { f: d.f || {}, a: d.a || {}, x: d.x || {}, n: meine, g: d.n || {} });
-    S.aktiv = id;
-  }
-  importDaten = null; history.replaceState(null, "", basisUrl());
-  $("#d-import").close(); speichern(); zeigen();
-});
-$("#import-nein").addEventListener("click", () => { importDaten = null; history.replaceState(null, "", basisUrl()); $("#d-import").close(); });
 
 /* Sicherung */
 $("#k-sicherung").addEventListener("click", () => $("#d-sicherung").showModal());
@@ -814,23 +703,10 @@ if (GAST) {
   $("#kopf-titel").textContent = "Fragebogen";
   $("#k-teilen").hidden = true;
   $("#k-sicherung").hidden = true;
-  const zur = el("button", { class: "knopf haupt", text: "Antworten zurückschicken" });
-  zur.addEventListener("click", async () => {
-    const link = await zurueckLink();
-    $("#zurueck-link").value = link;
-    $("#zurueck-teilen").hidden = !navigator.share;
-    $("#d-zurueck").showModal();
-  });
-  document.querySelector(".schwebe").append(zur);
-  $("#zurueck-kopieren").addEventListener("click", e => kopieren($("#zurueck-link").value, e.currentTarget));
-  $("#zurueck-teilen").addEventListener("click", () => navigator.share({ title: "Ausgefüllter Fragebogen", url: $("#zurueck-link").value }).catch(() => {}));
 }
-// Link mit anderem #-Teil in denselben Tab eingefügt (z. B. Antwort-Link) → neu starten
-addEventListener("hashchange", () => { if (location.hash) location.reload(); });
 reiterBauen();
 zeigen();
 setStatus(!SPEICHER_OK ? "⚠ Browser erlaubt kein Speichern – bitte Sicherungsdatei nutzen" : (lesen() ? "geladen" : "neu"));
-importPruefen();
 </script>
 </body>
 </html>
