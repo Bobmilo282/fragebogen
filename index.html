@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Online-Fassung: nur Fremdanamnese. Erzeugt von online_bauen.py – nicht von Hand bearbeiten. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fremdanamnesebogen</title>
+<style>
+  :root {
+    --bg: #f5f3ee; --karte: #fff; --text: #1f2328; --leise: #6a6f76; --linie: #dcd8cf;
+    --akzent: #2f6f62; --akzent-hell: #e3efeb; --warn: #9a4a1c; --notiz: #fff8e1; --gast: #eef3fb;
+    --r: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  /* Kopfleiste */
+  header.kopf { position: sticky; top: 0; z-index: 20; background: #fffdf8ee; backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--linie); }
+  .kopf-innen { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .kopf h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  .status { font-size: 13px; color: var(--leise); }
+  .kopf .rechts { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .knopf { border: 1px solid var(--linie); background: #fff; border-radius: 8px; padding: 7px 12px; }
+  .knopf:hover { border-color: var(--akzent); }
+  .knopf.haupt { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+  .knopf.haupt:hover { filter: brightness(1.08); }
+  .knopf.klein { padding: 4px 9px; font-size: 14px; }
+
+  nav.reiter { max-width: 980px; margin: 0 auto; padding: 0 16px 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  nav.reiter button { border: 1px solid var(--linie); background: #fff; border-radius: 999px; padding: 6px 14px 6px 12px;
+    display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  nav.reiter button.aktiv { background: var(--akzent); color: #fff; border-color: var(--akzent); }
+  .fort { font-size: 12px; opacity: .85; font-variant-numeric: tabular-nums; }
+  .balken { width: 42px; height: 5px; border-radius: 3px; background: #0001; overflow: hidden; }
+  .balken i { display: block; height: 100%; background: currentColor; opacity: .7; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 18px 16px 120px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r); padding: 18px 20px; margin-bottom: 14px; }
+  .bogen-kopf h2 { margin: 0 0 4px; font-size: 22px; }
+  .unter { color: var(--leise); font-size: 14px; }
+  .vertraulich { font-variant: small-caps; letter-spacing: .03em; font-weight: 600; margin-top: 8px; }
+  .anleitung { font-style: italic; margin: 10px 0 0; }
+  .pflicht { font-variant: small-caps; font-weight: 600; margin-top: 8px; }
+  .hinweis { background: var(--akzent-hell); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+
+  .felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; margin-top: 14px; }
+  .feld label { display: block; font-size: 13px; color: var(--leise); margin-bottom: 3px; }
+  input[type=text], input[type=date], textarea { width: 100%; border: 1px solid var(--linie); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  input:focus, textarea:focus, .frage:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+  textarea { resize: vertical; min-height: 70px; }
+
+  h3.abschnitt { margin: 26px 0 10px; font-size: 18px; }
+  .frage { background: var(--karte); border: 1px solid var(--linie); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; scroll-margin: 120px 0 80px; }
+  .frage.offen-mark { animation: blink 1.2s ease 2; }
+  @keyframes blink { 50% { box-shadow: 0 0 0 4px #e8b04a88; } }
+  .frage .zeile { display: flex; gap: 10px; align-items: baseline; }
+  .nr { font-weight: 650; color: var(--akzent); min-width: 2.2em; font-variant-numeric: tabular-nums; }
+  .ftext { flex: 1; }
+  .bsp { color: var(--leise); font-size: 14px; margin: 6px 0 0 0; }
+  .optionen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+  .optionen.zwei { grid-template-columns: repeat(2, minmax(80px, 120px)); }
+  .optionen.drei { grid-template-columns: repeat(3, minmax(70px, 110px)); }
+  .opt { border: 1px solid var(--linie); background: #fbfaf7; border-radius: 8px; padding: 8px 6px; font-size: 14px; line-height: 1.25; text-align: center; min-height: 44px; }
+  .opt:hover { border-color: var(--akzent); }
+  .opt.an { background: var(--akzent); color: #fff; border-color: var(--akzent); font-weight: 600; }
+  .opt .taste { display: block; font-size: 11px; opacity: .55; }
+  .falls { margin-top: 8px; }
+  .falls label { font-size: 13px; color: var(--leise); }
+
+  .notiz-zeile { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .notiz-knopf { border: none; background: none; color: var(--leise); font-size: 14px; padding: 2px 0; }
+  .notiz-knopf:hover { color: var(--akzent); }
+  .notiz { margin-top: 6px; }
+  .notiz textarea { background: var(--notiz); min-height: 56px; }
+  .fremd-notiz { margin-top: 6px; background: var(--gast); border-radius: 8px; padding: 8px 10px; font-size: 14px; white-space: pre-wrap; }
+  .fremd-notiz b { font-weight: 600; }
+
+  .erl { margin-top: 6px; }
+  .erl .hier { font-size: 14px; color: var(--leise); margin: 4px 0 6px; }
+  .erl .hier em { font-style: italic; }
+
+  .auswertung { border-left: 4px solid var(--akzent); }
+  .punkte { font-size: 26px; font-weight: 700; }
+  .klein { font-size: 13px; color: var(--leise); }
+  .ende { text-align: center; font-style: italic; color: var(--leise); margin: 20px 0; }
+
+  .schwebe { position: fixed; right: 18px; bottom: 18px; z-index: 15; display: flex; gap: 8px; }
+  .schwebe .knopf { box-shadow: 0 2px 10px #0002; }
+
+  .gast-banner { background: var(--gast); border: 1px solid #c9d6ea; }
+
+  dialog { border: none; border-radius: 14px; padding: 0; max-width: min(560px, 94vw); width: 100%; box-shadow: 0 10px 40px #0004; }
+  dialog::backdrop { background: #0005; }
+  .dlg { padding: 20px 22px; }
+  .dlg h2 { margin: 0 0 10px; font-size: 19px; }
+  .dlg .wahl { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .dlg label.cb { display: flex; gap: 8px; align-items: center; }
+  .dlg .fuss { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .dlg .warn { color: var(--warn); font-size: 14px; background: #fbefe6; border-radius: 8px; padding: 8px 10px; }
+  .dlg textarea.link { font-size: 12px; min-height: 80px; word-break: break-all; }
+
+  #druck { display: none; }
+
+  @media (max-width: 640px) {
+    header.kopf { position: static; }
+    nav.reiter { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 10px; }
+    nav.reiter button { flex: none; }
+    .optionen { grid-template-columns: 1fr 1fr; }
+    .kopf .rechts { margin-left: 0; }
+    main { padding-top: 12px; }
+  }
+  @media (pointer: coarse) { .opt .taste { display: none; } }
+
+  /* ---------- Druck / PDF ---------- */
+  @page { size: A4; margin: 15mm 14mm 16mm; }
+  @media print {
+    body { background: #fff; font-size: 10.5pt; }
+    header.kopf, main, .schwebe, dialog { display: none !important; }
+    #druck { display: block; color: #000; }
+    .d-bogen { break-before: page; }
+    .d-bogen:first-child { break-before: auto; }
+    .d-bogen h1 { font-size: 15pt; margin: 0 0 2pt; }
+    .d-unter { font-size: 9pt; color: #333; margin-bottom: 6pt; }
+    .d-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 3pt 18pt; margin: 8pt 0; }
+    .d-feld { border-bottom: .5pt solid #888; padding: 1pt 0; }
+    .d-feld span { color: #444; }
+    .d-anl { font-style: italic; font-size: 9.5pt; margin: 6pt 0; }
+    .d-bogen h2 { font-size: 12pt; margin: 12pt 0 4pt; break-after: avoid; }
+    .d-frage { margin: 4pt 0 6pt; break-inside: avoid; }
+    .d-bsp { font-size: 9pt; color: #444; margin-left: 12pt; }
+    .d-antw { margin-left: 12pt; }
+    .d-box { font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; }
+    .d-notiz { margin: 2pt 0 2pt 12pt; padding: 3pt 6pt; border-left: 2pt solid #999; font-size: 9.5pt; white-space: pre-wrap; }
+    .d-notiz b { font-weight: 600; }
+    .d-text { border: .5pt solid #999; padding: 4pt 6pt; min-height: 28pt; white-space: pre-wrap; margin: 2pt 0 4pt; }
+    table.d-skala { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+    table.d-skala th { font-size: 8pt; font-weight: 600; vertical-align: bottom; border-bottom: .8pt solid #000; padding: 2pt; }
+    table.d-skala td { border-bottom: .4pt solid #bbb; padding: 3pt 2pt; vertical-align: top; }
+    table.d-skala td.k { text-align: center; width: 13%; font-size: 11pt; }
+    table.d-skala td.n { width: 4%; }
+    table.d-skala tr { break-inside: avoid; }
+    table.d-skala tr.nz td { border-bottom: .4pt solid #bbb; padding-top: 0; }
+    .d-ausw { margin-top: 8pt; border: .8pt solid #000; padding: 6pt 8pt; font-size: 9.5pt; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="kopf">
+  <div class="kopf-innen">
+    <h1 id="kopf-titel">Fragebögen</h1>
+    <span class="status" id="status">–</span>
+    <div class="rechts">
+      <button class="knopf" id="k-teilen" title="Einen Teil per Link an jemanden schicken">Teilen …</button>
+      <button class="knopf" id="k-sicherung" title="Alles als Datei sichern oder laden">Sicherung …</button>
+      <button class="knopf haupt" id="k-pdf">Als PDF speichern</button>
+    </div>
+  </div>
+  <nav class="reiter" id="reiter"></nav>
+</header>
+
+<main id="inhalt"></main>
+
+<div class="schwebe">
+  <button class="knopf" id="k-offen" title="Springt zur nächsten unbeantworteten Frage">Nächste offene Frage ↓</button>
+</div>
+
+<div id="druck"></div>
+
+<!-- PDF-Dialog -->
+<dialog id="d-pdf"><div class="dlg">
+  <h2>Als PDF speichern</h2>
+  <div>Welche Bögen sollen ins PDF?</div>
+  <div class="wahl" id="pdf-boegen"></div>
+  <div class="wahl">
+    <label class="cb"><input type="checkbox" id="pdf-notizen" checked> Meine Notizen mitdrucken</label>
+    <label class="cb"><input type="checkbox" id="pdf-gast" checked> Anmerkungen der befragten Person mitdrucken</label>
+    <label class="cb"><input type="checkbox" id="pdf-aq"> AQ-Punktzahl mitdrucken</label>
+  </div>
+  <p class="klein">Im Druckfenster als Drucker <b>„Als PDF speichern“</b> (bzw. „Microsoft Print to PDF“) wählen.</p>
+  <div class="fuss">
+    <button class="knopf" data-schliessen>Abbrechen</button>
+    <button class="knopf haupt" id="pdf-los">Druckfenster öffnen</button>
+  </div>
+</div></dialog>
+
+<!-- Teilen-Dialog (eigener Modus) -->
+<dialog id="d-teilen"><div class="dlg">
+  <h2>Fremdanamnesebogen per Link verschicken</h2>
+  <p>Die andere Person sieht nur den Fremdanamnesebogen – leer, ohne deine Antworten und Notizen, und ohne die anderen Bögen. Wenn sie fertig ist, schickt sie dir einen Antwort-Link zurück.</p>
+  <div id="teilen-warn"></div>
+  <textarea class="link" id="teilen-link" readonly></textarea>
+  <div class="fuss">
+    <button class="knopf haupt" id="teilen-kopieren">Link kopieren</button>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--linie);margin:16px 0">
+  <b>Antwort bekommen?</b>
+  <p class="klein" style="margin:4px 0 6px">Antwort-Link hier einfügen – die Antworten werden in diesen Bogen übernommen.</p>
+  <textarea class="link" id="antwort-eingabe" placeholder="…#antwort=…"></textarea>
+  <div class="fuss">
+    <button class="knopf" data-schliessen>Schließen</button>
+    <button class="knopf haupt" id="antwort-uebernehmen">Antwort übernehmen …</button>
+  </div>
+</div></dialog>
+
+<!-- Zurückschicken-Dialog (Gastmodus) -->
+<dialog id="d-zurueck"><div class="dlg">
+  <h2>Antworten zurückschicken</h2>
+  <p>Dieser Link enthält deine Antworten. Schick ihn der Person, die dich um das Ausfüllen gebeten hat (z.&nbsp;B. per Messenger oder E-Mail). Die Antworten stecken nur im Link selbst und werden auf keinem Server gespeichert.</p>
+  <textarea class="link" id="zurueck-link" readonly></textarea>
+  <div class="fuss">
+    <button class="knopf" data-schliessen>Schließen</button>
+    <button class="knopf" id="zurueck-teilen" hidden>Teilen …</button>
+    <button class="knopf haupt" id="zurueck-kopieren">Link kopieren</button>
+  </div>
+</div></dialog>
+
+<!-- Import-Dialog (eigener Modus, Antwort-Link geöffnet) -->
+<dialog id="d-import"><div class="dlg">
+  <h2>Antworten übernehmen?</h2>
+  <div id="import-text"></div>
+  <div class="fuss">
+    <button class="knopf" id="import-nein">Nicht übernehmen</button>
+    <button class="knopf haupt" id="import-ja">Übernehmen</button>
+  </div>
+</div></dialog>
+
+<!-- Sicherungs-Dialog -->
+<dialog id="d-sicherung"><div class="dlg">
+  <h2>Sicherung</h2>
+  <p>Alles wird automatisch hier im Browser gespeichert (nur auf diesem Gerät). Zusätzlich kannst du eine Sicherungsdatei anlegen – z.&nbsp;B. bevor du Browserdaten löschst oder um an einem anderen Rechner weiterzumachen.</p>
+  <div class="fuss" style="justify-content:flex-start">
+    <button class="knopf" id="sich-speichern">Sicherungsdatei herunterladen</button>
+    <button class="knopf" id="sich-laden">Sicherungsdatei laden …</button>
+    <input type="file" id="sich-datei" accept=".json,application/json" hidden>
+  </div>
+  <hr style="border:none;border-top:1px solid var(--linie);margin:16px 0">
+  <button class="knopf" id="sich-loeschen" style="color:var(--warn)">Alle Eingaben löschen …</button>
+  <div class="fuss"><button class="knopf" data-schliessen>Schließen</button></div>
+</div></dialog>
+
+<script>
+// Inhalte der vier Fragebögen, abgeschrieben aus "Fragebögen.pdf" (Scan, 16 Seiten).
+// Offensichtliche Scanfehler sind korrigiert (z. B. "Vögol" -> "Vögel"), sonst Wortlaut wie gedruckt.
+window.BOEGEN = [
+  {
+    id: "fremd",
+    kurz: "Fremdanamnese",
+    titel: "Fremdanamnesebogen zur Autismus-Diagnostik nach den Gilbert-Kriterien",
+    hinweis: "Bitte notieren Sie Beispiele zu der befragten Person insbesondere in der Kindheit und ergänzend gerne auch in der Jugend und im Erwachsenenalter",
+    art: "fremd",
+    felder: [
+      { id: "name", label: "Name des Kindes/Jugendlichen/Erwachsenen" },
+      { id: "geburt", label: "Geburtsdatum", typ: "date" },
+      { id: "geschlecht", label: "Geschlecht", typ: "wahl", optionen: ["m", "w", "divers"] },
+      { id: "datum", label: "Datum der Befragung", typ: "date" },
+      { id: "befragt", label: "Name der befragten Person" },
+      { id: "verhaeltnis", label: "Verhältnis zur befragten Person" }
+    ],
+    abschnitte: [
+      { titel: "1. Frühkindliche Entwicklung", fragen: [
+        { t: "yn", text: "Gab es Auffälligkeiten in der Schwangerschaft oder Geburt?", falls: true },
+        { t: "text", text: "Wann begann das Kind zu sprechen (erste Wörter, Zweiwortsätze)?" },
+        { t: "yn", text: "Gab es Auffälligkeiten in der Motorik (z. B. später Krabbelbeginn, unsicheres Laufen)?", falls: true }
+      ]},
+      { titel: "2. Soziale Interaktion", fragen: [
+        { t: "yn", text: "Sucht das Kind aktiv Kontakt zu anderen Kindern?" },
+        { t: "yn", text: "Hat es enge Freundschaften?" },
+        { t: "yn", text: "Fällt es dem Kind schwer, soziale Signale (z. B. Mimik, Gestik) zu deuten?", bsp: "„Es versteht oft nicht, wenn andere traurig oder wütend sind.“" },
+        { t: "yn", text: "Bevorzugt das Kind eher allein zu spielen?", bsp: "„Es spielt oft stundenlang mit denselben Gegenständen, ohne sich für andere Kinder zu interessieren.“" }
+      ],
+        erl: "Beispiele/ nähere Erläuterungen auch zu Jugend/im Erwachsenenalter:",
+        hier: "Wirkt dominant, fordernd, wenig kompromissbereit, egoistisch, eingeschränkte/fehlende Synchronizität, sondert sich von anderen ab, bleibt anderen gegenüber scheinbar gleichgültig einseitige Kontaktaufnahme (bedürfnisorientiert, unkonventionell, …), begrenztes Verständnis für subtile Regeln des soz.Verhaltens, viele Fettnäpfchen, wirkt lustgesteuert, impulsiv, unhöflich, ruppig, bemerkenswert ehrlich"
+      },
+      { titel: "3. Kommunikation", fragen: [
+        { t: "yn", text: "Gibt es Auffälligkeiten in der Sprachentwicklung oder -nutzung?", falls: true },
+        { t: "yn", text: "Hat das Kind eine monotone oder ungewöhnliche Sprachmelodie?", bsp: "„Spricht oft in einer roboterhaften Stimme oder wiederholt Sätze aus Filmen.“" },
+        { t: "yn", text: "Verwendet das Kind ungewöhnliche Wörter oder Redewendungen?", bsp: "„Sagt oft ‚Das ist aber eine unerfreuliche Situation‘ statt ‚Das ist blöd‘.“" }
+      ],
+        erl: "Beispiele/ nähere Erläuterungen auch zu Jugend/im Erwachsenenalter:",
+        hier: "fehlende oder wenig Intonation, auffällige Stimme (zu laut/zu leise), kein „echtes“ Gespür für wechselseitiges Gespräch, spricht ziemlich viel ohne Rücksicht auf Reaktion anderer, Erfinden von Wörtern (Neologismen), Echolalie (Wiederholung von Wörtern, Sätzen oder Geräuschen), Wortrituale, Pronominalumkehr (ich und du), Probleme mit Ironie, Sarkasmus, Witzen, Doppeldeutigkeit"
+      },
+      { titel: "4. Stereotype Verhaltensweisen und spezielle Interessen", fragen: [
+        { t: "yn", text: "Hat das Kind feste Rituale oder besteht auf strenge Routinen?", bsp: "„Muss immer denselben Weg zur Schule nehmen, sonst gibt es Wutausbrüche.“" },
+        { t: "yn", text: "Hat es intensive Spezialinteressen?", falls: true, bsp: "„Kennt alle Buslinien der Stadt auswendig und spricht ständig darüber.“" },
+        { t: "yn", text: "Zeigt es sich wiederholende Bewegungen oder Verhaltensweisen?", bsp: "„Wackelt mit den Händen, wenn es sich freut, oder schaukelt hin und her.“" }
+      ],
+        erl: "Beispiele/ nähere Erläuterungen auch zu Jugend/im Erwachsenenalter:",
+        hier: "Ausschluss anderer Aktivitäten, repetitives Befolgen der Aktivität, mehr Routine als Bedeutung, fordert Gleichförmigkeit, Vorhersehbarkeit"
+      },
+      { titel: "5. Sensorische Auffälligkeiten", fragen: [
+        { t: "yn", text: "Reagiert das Kind empfindlich auf Geräusche, Licht oder Berührungen?", falls: true, bsp: "„Bedeckt oft die Ohren, wenn es laut wird, oder kann bestimmte Kleidungsstücke nicht tragen.“" },
+        { t: "yn", text: "Sucht es starke sensorische Reize (z. B. intensiven Druck, bestimmte Bewegungen)?", bsp: "„Möchte immer feste Umarmungen oder springt gerne von hohen Stellen.“" }
+      ],
+        erl: "Beispiele/ nähere Erläuterungen zu Jugend/im Erwachsenenalter:"
+      },
+      { titel: "6. Emotionale und Verhaltensauffälligkeiten", fragen: [
+        { t: "yn", text: "Gibt es auffällige Wutausbrüche oder Schwierigkeiten mit Frustrationstoleranz?", bsp: "„Wird sehr wütend, wenn Pläne sich ändern.“" },
+        { t: "yn", text: "Hat das Kind Angst vor Veränderungen oder neuen Situationen?", bsp: "„Reagiert panisch, wenn eine Lehrkraft unerwartet fehlt.“" }
+      ],
+        erl: "Beispiele/ nähere Erläuterungen zu Jugend/im Erwachsenenalter:"
+      }
+    ],
+    schluss: [
+      { id: "anmerkungen", label: "Zusätzliche Anmerkungen", typ: "lang" },
+      { id: "unterschrift", label: "Unterschrift der befragten Person (Name)" },
+      { id: "unterschrift_datum", label: "Datum", typ: "date" }
+    ]
+  }
+];
+</script>
+<script>
+"use strict";
+const BOEGEN = window.BOEGEN;
+const B = Object.fromEntries(BOEGEN.map(b => [b.id, b]));
+
+/* ---------- Modus: eigen oder Gast (#teil=…) ---------- */
+const hashParams = new URLSearchParams(location.hash.slice(1));
+// Nur dieser Bogen darf per Link verschickt werden
+const TEILBAR = ["fremd"];
+// Sobald die Seite online liegt, hier die Adresse eintragen (z. B. "https://name.github.io/fragebogen/"),
+// dann zeigt der Teilen-Link dorthin, auch wenn du selbst die Datei auf deinem Rechner benutzt.
+const ONLINE_ADRESSE = "https://bobmilo282.github.io/fragebogen/";
+const gastTeile = ["fremd"];   // Online-Fassung: immer nur die Fremdanamnese
+const GAST = gastTeile.length > 0;
+const SICHTBAR = GAST ? gastTeile : BOEGEN.map(b => b.id);
+const SPEICHER = GAST ? "fragebogen-gast-" + gastTeile.join("-") : "fragebogen-eigen-v1";
+
+/* ---------- Zustand ---------- */
+function leer() { return { f: {}, a: {}, x: {}, n: {}, g: {} }; }
+function neuerZustand() {
+  const s = { v: 1, b: {}, aktiv: SICHTBAR[0] };
+  for (const b of BOEGEN) s.b[b.id] = leer();
+  return s;
+}
+let S = neuerZustand();
+let SPEICHER_OK = true;
+function lesen() { try { return localStorage.getItem(SPEICHER); } catch { SPEICHER_OK = false; return null; } }
+try {
+  const roh = lesen();
+  if (roh) {
+    const geladen = JSON.parse(roh);
+    for (const id in geladen.b || {}) S.b[id] = Object.assign(leer(), geladen.b[id]);
+    if (geladen.aktiv && SICHTBAR.includes(geladen.aktiv)) S.aktiv = geladen.aktiv;
+  }
+} catch (e) { console.warn("Laden fehlgeschlagen", e); }
+
+let speicherTimer = null;
+function speichern() {
+  clearTimeout(speicherTimer);
+  setStatus("speichert …");
+  speicherTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(SPEICHER, JSON.stringify(S));
+      const z = new Date();
+      setStatus("gespeichert " + z.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }));
+    } catch (e) { setStatus("⚠ Speichern fehlgeschlagen – bitte Sicherungsdatei anlegen"); }
+  }, 250);
+  fortschrittAktualisieren();
+}
+function setStatus(t) { document.getElementById("status").textContent = t; }
+
+/* ---------- Hilfen ---------- */
+const $ = s => document.querySelector(s);
+function el(tag, attrs = {}, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kinder.flat(Infinity)) if (k != null) e.append(k);
+  return e;
+}
+function esc(t) { return String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function datumDE(v) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : (v || ""); }
+function autoHoehe(t) { t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight + 2, 56) + "px"; }
+
+/* Fragen-Schlüssel eines Bogens (für Fortschritt / "nächste offene") */
+function schluessel(b) {
+  if (b.art === "skala") return b.items.map((_, i) => "i" + (i + 1));
+  const k = [];
+  b.abschnitte.forEach((a, si) => a.fragen.forEach((q, qi) => k.push(`s${si}q${qi}`)));
+  return k;
+}
+function beantwortet(b, k) {
+  const d = S.b[b.id];
+  if (b.art === "fremd") {
+    const [si, qi] = k.slice(1).split("q").map(Number);
+    const q = b.abschnitte[si].fragen[qi];
+    return q.t === "text" ? !!(d.f[k] || "").trim() : d.a[k] != null;
+  }
+  return d.a[k] != null;
+}
+function fortschritt(b) { const k = schluessel(b); return [k.filter(x => beantwortet(b, x)).length, k.length]; }
+
+/* ---------- Reiter ---------- */
+function reiterBauen() {
+  const nav = $("#reiter"); nav.innerHTML = "";
+  for (const id of SICHTBAR) {
+    const b = B[id];
+    const knopf = el("button", { "data-id": id, onclick: () => { S.aktiv = id; speichern(); zeigen(); scrollTo(0, 0); } },
+      el("span", { text: b.kurz }),
+      el("span", { class: "balken" }, el("i")),
+      el("span", { class: "fort" }));
+    nav.append(knopf);
+  }
+  fortschrittAktualisieren();
+}
+function fortschrittAktualisieren() {
+  for (const knopf of document.querySelectorAll("#reiter button")) {
+    const b = B[knopf.dataset.id];
+    const [n, g] = fortschritt(b);
+    knopf.classList.toggle("aktiv", b.id === S.aktiv);
+    knopf.querySelector(".fort").textContent = `${n}/${g}`;
+    knopf.querySelector(".balken i").style.width = (100 * n / g) + "%";
+  }
+  const aq = document.getElementById("aq-punkte");
+  if (aq) aqAnzeigen();
+}
+
+/* ---------- Bausteine ---------- */
+function feldEingabe(bid, f, ort = "f") {
+  const d = S.b[bid];
+  if (f.typ === "wahl") {
+    const box = el("div", { class: "optionen drei", role: "radiogroup", "aria-label": f.label });
+    f.optionen.forEach(o => {
+      const k = el("button", { class: "opt" + (d[ort][f.id] === o ? " an" : ""), type: "button", text: o,
+        onclick: () => { d[ort][f.id] = d[ort][f.id] === o ? null : o; [...box.children].forEach(c => c.classList.toggle("an", d[ort][f.id] === c.textContent)); speichern(); } });
+      box.append(k);
+    });
+    return el("div", { class: "feld" }, el("label", { text: f.label }), box);
+  }
+  const id = `${bid}-${ort}-${f.id}`;
+  const inp = f.typ === "lang"
+    ? el("textarea", { id, rows: 4 })
+    : el("input", { id, type: f.typ === "date" ? "date" : "text", autocomplete: "off" });
+  inp.value = d[ort][f.id] || "";
+  inp.addEventListener("input", () => { d[ort][f.id] = inp.value; if (inp.tagName === "TEXTAREA") autoHoehe(inp); speichern(); });
+  if (inp.tagName === "TEXTAREA") requestAnimationFrame(() => autoHoehe(inp));
+  return el("div", { class: "feld" + (f.typ === "lang" ? " breit" : "") }, el("label", { for: id, text: f.label }), inp);
+}
+
+function notizBaustein(bid, key) {
+  const d = S.b[bid];
+  const wort = GAST ? "Anmerkung" : "Notiz";
+  const ta = el("textarea", { placeholder: GAST ? "Ergänzung, Beispiel, Rückfrage …" : "Eigene Notiz zu dieser Frage …" });
+  ta.value = d.n[key] || "";
+  const box = el("div", { class: "notiz" }, ta);
+  const hat = () => !!(d.n[key] || "").trim();
+  box.hidden = !hat();
+  const knopf = el("button", { class: "notiz-knopf", type: "button" });
+  const beschriften = () => knopf.textContent = hat() ? `✎ ${wort}` : (box.hidden ? `＋ ${wort}` : `− ${wort} ausblenden`);
+  knopf.addEventListener("click", () => {
+    box.hidden = hat() ? false : !box.hidden;   // mit Inhalt bleibt sie offen
+    if (!box.hidden) { ta.focus(); autoHoehe(ta); }
+    beschriften();
+  });
+  ta.addEventListener("input", () => { d.n[key] = ta.value; autoHoehe(ta); speichern(); beschriften(); });
+  if (!box.hidden) requestAnimationFrame(() => autoHoehe(ta));
+  beschriften();
+  const teile = [el("div", { class: "notiz-zeile" }, knopf), box];
+  if (!GAST && (d.g[key] || "").trim()) {
+    const wer = S.b[bid].f.befragt || S.b[bid].f.unterschrift || "befragte Person";
+    teile.push(el("div", { class: "fremd-notiz" }, el("b", { text: `Anmerkung (${wer}): ` }), d.g[key]));
+  }
+  return teile;
+}
+
+function optionenBaustein(bid, key, optionen, klasse = "") {
+  const d = S.b[bid];
+  const box = el("div", { class: "optionen " + klasse, role: "radiogroup" });
+  optionen.forEach((o, i) => {
+    const k = el("button", { class: "opt" + (d.a[key] === i ? " an" : ""), type: "button", role: "radio", "aria-checked": d.a[key] === i ? "true" : "false" },
+      o, optionen.length === 4 ? el("span", { class: "taste", text: "Taste " + (i + 1) }) : null);
+    k.addEventListener("click", () => waehlen(bid, key, i, box));
+    box.append(k);
+  });
+  return box;
+}
+function waehlen(bid, key, i, box) {
+  const d = S.b[bid];
+  d.a[key] = d.a[key] === i ? null : i;
+  if (d.a[key] == null) delete d.a[key];
+  [...box.children].forEach((c, j) => { c.classList.toggle("an", d.a[key] === j); c.setAttribute("aria-checked", d.a[key] === j); });
+  speichern();
+}
+
+/* ---------- Bogen anzeigen ---------- */
+function zeigen() {
+  const b = B[S.aktiv];
+  const m = $("#inhalt"); m.innerHTML = "";
+  fortschrittAktualisieren();
+
+  if (GAST) {
+    m.append(el("div", { class: "karte gast-banner" },
+      el("b", { text: "Du wurdest gebeten, diesen Fragebogen auszufüllen." }),
+      el("p", { style: "margin:6px 0 0", text: "Deine Eingaben werden nur auf diesem Gerät gespeichert, du kannst also jederzeit unterbrechen und später weitermachen. Wenn du fertig bist, tippe unten rechts auf „Antworten zurückschicken“. Zu jeder Frage kannst du über „＋ Anmerkung“ etwas ergänzen." })));
+  }
+
+  const kopf = el("div", { class: "karte bogen-kopf" },
+    b.hinweis ? el("div", { class: "hinweis", style: "margin:0 0 12px", text: b.hinweis }) : null,
+    el("h2", { text: b.titel }),
+    b.unter ? el("div", { class: "unter", text: b.unter }) : null,
+    b.vertraulich ? el("div", { class: "vertraulich", text: b.vertraulich }) : null,
+    el("div", { class: "felder" }, b.felder.map(f => feldEingabe(b.id, f))),
+    b.anleitung ? el("p", { class: "anleitung", text: b.anleitung }) : null,
+    b.pflicht ? el("div", { class: "pflicht", text: b.pflicht }) : null);
+  m.append(kopf);
+
+  if (b.art === "skala") {
+    b.items.forEach((t, i) => {
+      const key = "i" + (i + 1);
+      m.append(el("div", { class: "frage", tabindex: 0, "data-key": key },
+        el("div", { class: "zeile" }, el("span", { class: "nr", text: (i + 1) + "." }), el("span", { class: "ftext", text: t })),
+        optionenBaustein(b.id, key, b.optionen),
+        notizBaustein(b.id, key)));
+    });
+    if (b.id === "aq") m.append(el("div", { class: "karte auswertung", id: "aq-box" }));
+    if (b.ende) m.append(el("div", { class: "ende", text: b.ende }));
+  } else {
+    b.abschnitte.forEach((a, si) => {
+      m.append(el("h3", { class: "abschnitt", text: a.titel }));
+      a.fragen.forEach((q, qi) => {
+        const key = `s${si}q${qi}`;
+        const teile = [el("div", { class: "zeile" }, el("span", { class: "ftext", text: q.text }))];
+        if (q.t === "yn") teile.push(optionenBaustein(b.id, key, ["Ja", "Nein"], "zwei"));
+        else teile.push(el("div", { style: "margin-top:8px" }, feldEingabe(b.id, { id: key, label: "Antwort" })));
+        if (q.falls) teile.push(el("div", { class: "falls" }, feldEingabe(b.id, { id: key, label: "Falls ja, welche?" }, "x")));
+        if (q.bsp) teile.push(el("div", { class: "bsp", text: "Beispiel: " + q.bsp }));
+        teile.push(notizBaustein(b.id, key));
+        m.append(el("div", { class: "frage", tabindex: 0, "data-key": key }, teile));
+      });
+      if (a.erl) {
+        const hier = a.hier ? el("div", { class: "hier" }, el("em", { text: "Hier: " }), a.hier) : null;
+        m.append(el("div", { class: "karte erl" },
+          feldEingabe(b.id, { id: "erl" + si, label: a.erl, typ: "lang" }), hier));
+      }
+    });
+    m.append(el("h3", { class: "abschnitt", text: "Abschluss" }));
+    m.append(el("div", { class: "karte" }, el("div", { class: "felder" }, b.schluss.map(f => feldEingabe(b.id, f)))));
+  }
+  if (b.id === "aq") aqAnzeigen();
+}
+
+/* ---------- AQ-Auswertung (Schlüssel wie auf dem Bogen gedruckt) ---------- */
+function aqPunkte() {
+  const b = B.aq, a = S.b.aq.a;
+  let p = 0, offen = 0;
+  for (let n = 1; n <= b.items.length; n++) {
+    const v = a["i" + n];
+    if (v == null) { offen++; continue; }
+    if (b.punkteZustimmung.includes(n) && v <= 1) p++;
+    if (b.punkteAblehnung.includes(n) && v >= 2) p++;
+  }
+  return { p, offen };
+}
+function aqAnzeigen() {
+  const box = document.getElementById("aq-box"); if (!box) return;
+  const { p, offen } = aqPunkte();
+  box.innerHTML = "";
+  box.append(el("h3", { style: "margin:0 0 6px", text: "Auswertung" }),
+    el("div", { id: "aq-punkte", class: "punkte", text: `${p} Punkte` }),
+    el("div", { class: "klein", text: offen ? `${offen} Fragen noch offen – die Summe ist erst am Ende vollständig.` : "Alle 50 Fragen beantwortet." }),
+    el("p", { text: "»Zutreffend« und »Teilweise zutreffend« bei den Fragen " + B.aq.punkteZustimmung.join(", ") + ": je 1 Punkt. »Eher nicht zutreffend« und »Nicht zutreffend« bei den Fragen " + B.aq.punkteAblehnung.join(", ") + ": je 1 Punkt." }),
+    el("p", { text: B.aq.auswertungText }),
+    el("div", { class: "klein", text: B.aq.quelle }));
+}
+
+/* ---------- Tastatur: 1–4 wählt, springt weiter ---------- */
+document.addEventListener("keydown", e => {
+  const karte = document.activeElement?.closest?.(".frage");
+  if (!karte || /INPUT|TEXTAREA/.test(document.activeElement.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+  const knoepfe = karte.querySelectorAll(".optionen[role=radiogroup] > .opt");
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= knoepfe.length) {
+    e.preventDefault();
+    knoepfe[n - 1].click();
+    const naechste = karte.nextElementSibling;
+    if (naechste?.classList.contains("frage")) { naechste.focus({ preventScroll: true }); naechste.scrollIntoView({ block: "center", behavior: "smooth" }); }
+  }
+});
+
+$("#k-offen").addEventListener("click", () => {
+  const b = B[S.aktiv];
+  const k = schluessel(b).find(x => !beantwortet(b, x));
+  if (!k) { $("#k-offen").textContent = "Alles beantwortet ✓"; setTimeout(() => $("#k-offen").textContent = "Nächste offene Frage ↓", 2000); return; }
+  const karte = document.querySelector(`.frage[data-key="${k}"]`);
+  karte.scrollIntoView({ block: "center", behavior: "smooth" });
+  karte.focus({ preventScroll: true });
+  karte.classList.remove("offen-mark"); void karte.offsetWidth; karte.classList.add("offen-mark");
+});
+
+/* ---------- Dialoge ---------- */
+document.querySelectorAll("[data-schliessen]").forEach(k => k.addEventListener("click", () => k.closest("dialog").close()));
+
+/* PDF */
+$("#k-pdf").addEventListener("click", () => {
+  const box = $("#pdf-boegen"); box.innerHTML = "";
+  for (const id of SICHTBAR) {
+    const [n, g] = fortschritt(B[id]);
+    box.append(el("label", { class: "cb" }, el("input", { type: "checkbox", value: id, checked: (GAST || n > 0 || id === S.aktiv) ? true : null }), `${B[id].kurz} (${n}/${g} beantwortet)`));
+  }
+  $("#pdf-gast").closest("label").hidden = GAST;
+  $("#pdf-aq").closest("label").hidden = !SICHTBAR.includes("aq");
+  $("#pdf-notizen").nextSibling.textContent = GAST ? " Meine Anmerkungen mitdrucken" : " Meine Notizen mitdrucken";
+  $("#d-pdf").showModal();
+});
+$("#pdf-los").addEventListener("click", () => {
+  const ids = [...document.querySelectorAll("#pdf-boegen input:checked")].map(i => i.value);
+  if (!ids.length) return;
+  druckBauen(ids, { notizen: $("#pdf-notizen").checked, gast: !GAST && $("#pdf-gast").checked, aq: $("#pdf-aq").checked });
+  $("#d-pdf").close();
+  const alt = document.title;
+  const name = S.b.fremd?.f?.name || S.b.cbs?.f?.name || S.b.aq?.f?.name || [S.b.rads?.f?.vorname, S.b.rads?.f?.nachname].filter(Boolean).join(" ");
+  document.title = ["Fragebögen", name, new Date().toLocaleDateString("de-DE")].filter(Boolean).join(" – ");
+  setTimeout(() => { window.print(); document.title = alt; }, 50);
+});
+
+function kreuz(an) { return `<span class="d-box">${an ? "☒" : "☐"}</span>`; }
+function kreuzWort(an, wort) { return `<span style="white-space:nowrap">${kreuz(an)} ${esc(wort)}</span>`; }
+function notizDruck(d, key, o) {
+  let h = "";
+  if (o.notizen && (d.n[key] || "").trim()) h += `<div class="d-notiz"><b>${GAST ? "Anmerkung" : "Notiz"}:</b> ${esc(d.n[key])}</div>`;
+  if (o.gast && (d.g[key] || "").trim()) h += `<div class="d-notiz"><b>Anmerkung ${esc(d.f.befragt ? "von " + d.f.befragt : "der befragten Person")}:</b> ${esc(d.g[key])}</div>`;
+  return h;
+}
+function felderDruck(b, d, felder, ort = "f") {
+  return `<div class="d-felder">${felder.map(f => {
+    let v = d[ort][f.id] || "";
+    if (f.typ === "date") v = datumDE(v);
+    if (f.typ === "wahl") v = f.optionen.map(o => kreuzWort(d[ort][f.id] === o, o)).join("&nbsp;&nbsp; ");
+    else v = esc(v);
+    return `<div class="d-feld"><span>${esc(f.label)}:</span> ${v}</div>`;
+  }).join("")}</div>`;
+}
+function druckBauen(ids, o) {
+  let h = "";
+  for (const id of ids) {
+    const b = B[id], d = S.b[id];
+    h += `<section class="d-bogen">`;
+    if (b.hinweis) h += `<div class="d-anl">${esc(b.hinweis)}</div>`;
+    h += `<h1>${esc(b.titel)}</h1>`;
+    if (b.unter) h += `<div class="d-unter">${esc(b.unter)}</div>`;
+    if (b.vertraulich) h += `<div class="d-unter"><b>${esc(b.vertraulich.toUpperCase())}</b></div>`;
+    h += felderDruck(b, d, b.felder);
+    if (b.anleitung) h += `<div class="d-anl">${esc(b.anleitung)}</div>`;
+    if (b.pflicht) h += `<div class="d-unter"><b>${esc(b.pflicht)}</b></div>`;
+    if (b.art === "skala") {
+      h += `<table class="d-skala"><thead><tr><th></th><th></th>${b.optionen.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>`;
+      b.items.forEach((t, i) => {
+        const key = "i" + (i + 1);
+        h += `<tr><td class="n">${i + 1}.</td><td>${esc(t)}${notizDruck(d, key, o)}</td>${b.optionen.map((_, j) => `<td class="k">${kreuz(d.a[key] === j)}</td>`).join("")}</tr>`;
+      });
+      h += `</tbody></table>`;
+      if (id === "aq" && o.aq) {
+        const { p, offen } = aqPunkte();
+        h += `<div class="d-ausw"><b>Auswertung: ${p} Punkte</b>${offen ? ` (${offen} Fragen unbeantwortet)` : ""}<br>${esc(B.aq.auswertungText)}<br><small>${esc(B.aq.quelle)}</small></div>`;
+      }
+      if (b.ende) h += `<p><i>${esc(b.ende)}</i></p>`;
+    } else {
+      b.abschnitte.forEach((a, si) => {
+        h += `<h2>${esc(a.titel)}</h2>`;
+        a.fragen.forEach((q, qi) => {
+          const key = `s${si}q${qi}`;
+          h += `<div class="d-frage">• ${esc(q.text)} `;
+          if (q.t === "yn") h += `&nbsp;${kreuzWort(d.a[key] === 0, "Ja")} &nbsp;${kreuzWort(d.a[key] === 1, "Nein")}`;
+          else h += `<div class="d-antw">${esc(d.f[key] || "") || "–"}</div>`;
+          if (q.falls) h += `<div class="d-antw">Falls ja, welche? ${esc(d.x[key] || "")}</div>`;
+          if (q.bsp) h += `<div class="d-bsp">Beispiel: ${esc(q.bsp)}</div>`;
+          h += notizDruck(d, key, o) + `</div>`;
+        });
+        if (a.erl) {
+          h += `<div class="d-frage"><b>${esc(a.erl)}</b><div class="d-text">${esc(d.f["erl" + si] || "")}</div>`;
+          if (a.hier) h += `<div class="d-bsp"><i>Hier:</i> ${esc(a.hier)}</div>`;
+          h += `</div>`;
+        }
+      });
+      const [anm, unt, dat] = b.schluss;
+      h += `<h2>${esc(anm.label)}:</h2><div class="d-text">${esc(d.f[anm.id] || "")}</div>`;
+      h += `<div class="d-felder"><div class="d-feld"><span>${esc(unt.label)}:</span> ${esc(d.f[unt.id] || "")}</div><div class="d-feld"><span>${esc(dat.label)}:</span> ${esc(datumDE(d.f[dat.id]))}</div></div>`;
+    }
+    h += `</section>`;
+  }
+  $("#druck").innerHTML = h;
+}
+
+/* ---------- Link-Kodierung (Daten nur im #-Teil, geht an keinen Server) ---------- */
+function b64url(bytes) {
+  let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function vonB64url(t) {
+  const s = atob(t.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(s, c => c.charCodeAt(0));
+}
+async function packen(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if ("CompressionStream" in window) {
+    const strom = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    return "z" + b64url(new Uint8Array(await new Response(strom).arrayBuffer()));
+  }
+  return "j" + b64url(bytes);
+}
+async function auspacken(t) {
+  let bytes = vonB64url(t.slice(1));
+  if (t[0] === "z") {
+    const strom = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    bytes = new Uint8Array(await new Response(strom).arrayBuffer());
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function basisUrl() { return location.href.split("#")[0]; }
+async function kopieren(text, knopf) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const alt = knopf.textContent; knopf.textContent = "Kopiert ✓"; setTimeout(() => knopf.textContent = alt, 1600);
+}
+
+/* Teilen (eigener Modus) */
+$("#k-teilen").addEventListener("click", () => {
+  $("#teilen-link").value = (ONLINE_ADRESSE || basisUrl()) + "#teil=" + TEILBAR.join(",");
+  $("#antwort-eingabe").value = "";
+  $("#teilen-warn").innerHTML = (!ONLINE_ADRESSE && location.protocol === "file:")
+    ? `<p class="warn">Die Seite liegt gerade nur als Datei auf deinem Rechner – ein Link darauf funktioniert bei anderen nicht. Dafür muss die Seite einmal online liegen (z.&nbsp;B. GitHub Pages). Deine Antworten wandern dabei nicht mit: Die Seite selbst ist leer, Antworten stecken nur in den Links.</p>` : "";
+  $("#d-teilen").showModal();
+});
+$("#teilen-kopieren").addEventListener("click", e => { if ($("#teilen-link").value) kopieren($("#teilen-link").value, e.currentTarget); });
+
+/* Zurückschicken (Gastmodus) */
+async function zurueckLink() {
+  const daten = { v: 1, von: gastName(), b: {} };
+  for (const id of gastTeile) daten.b[id] = S.b[id];
+  return basisUrl() + "#antwort=" + await packen(daten);
+}
+function gastName() {
+  const f = S.b.fremd?.f || {};
+  return f.befragt || f.unterschrift || S.b.cbs?.f?.name || S.b.aq?.f?.name || [S.b.rads?.f?.vorname, S.b.rads?.f?.nachname].filter(Boolean).join(" ") || "";
+}
+
+/* Import eines Antwort-Links (eigener Modus) */
+let importDaten = null;
+async function importPruefen(t = hashParams.get("antwort")) {
+  if (t && GAST) {   // Antwort-Link in der Ausfüll-Fassung geöffnet
+    alert("Das ist ein Antwort-Link. Er gehört in deine eigene Fragebogen-Datei: dort „Teilen …“ öffnen und den Link bei „Antwort bekommen?“ einfügen.");
+    history.replaceState(null, "", basisUrl()); return;
+  }
+  if (!t || GAST) return;
+  try { importDaten = await auspacken(t); }
+  catch (e) { alert("Der Antwort-Link ist beschädigt oder unvollständig (evtl. beim Kopieren abgeschnitten)."); history.replaceState(null, "", basisUrl()); return; }
+  const ids = Object.keys(importDaten.b || {}).filter(id => TEILBAR.includes(id));
+  const zeilen = ids.map(id => {
+    const vorher = fortschritt(B[id])[0];
+    const tmp = S.b[id]; S.b[id] = Object.assign(leer(), importDaten.b[id]);
+    const [n, g] = fortschritt(B[id]); S.b[id] = tmp;
+    return `<li><b>${esc(B[id].kurz)}</b>: ${n}/${g} Fragen beantwortet${vorher ? ` <span style="color:var(--warn)">– ersetzt deine bisherigen ${vorher} Antworten in diesem Bogen</span>` : ""}</li>`;
+  }).join("");
+  $("#import-text").innerHTML = `<p>Antworten${importDaten.von ? ` von <b>${esc(importDaten.von)}</b>` : ""}:</p><ul>${zeilen}</ul><p class="klein">Übernommen werden Antworten und Angaben. Deine eigenen Notizen bleiben erhalten; Anmerkungen der Person erscheinen getrennt (blau hinterlegt).</p>`;
+  $("#d-import").showModal();
+}
+$("#antwort-uebernehmen").addEventListener("click", () => {
+  const m = /antwort=([A-Za-z0-9_-]+)/.exec($("#antwort-eingabe").value);
+  if (!m) { alert("Das ist kein Antwort-Link (er muss „#antwort=…“ enthalten)."); return; }
+  $("#d-teilen").close();
+  importPruefen(m[1]);
+});
+$("#import-ja").addEventListener("click", () => {
+  for (const [id, d] of Object.entries(importDaten.b || {})) {
+    if (!TEILBAR.includes(id)) continue;
+    const meine = S.b[id].n;
+    S.b[id] = Object.assign(leer(), { f: d.f || {}, a: d.a || {}, x: d.x || {}, n: meine, g: d.n || {} });
+    S.aktiv = id;
+  }
+  importDaten = null; history.replaceState(null, "", basisUrl());
+  $("#d-import").close(); speichern(); zeigen();
+});
+$("#import-nein").addEventListener("click", () => { importDaten = null; history.replaceState(null, "", basisUrl()); $("#d-import").close(); });
+
+/* Sicherung */
+$("#k-sicherung").addEventListener("click", () => $("#d-sicherung").showModal());
+$("#sich-speichern").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: `fragebogen-sicherung-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$("#sich-laden").addEventListener("click", () => $("#sich-datei").click());
+$("#sich-datei").addEventListener("change", async e => {
+  const datei = e.target.files[0]; if (!datei) return;
+  try {
+    const g = JSON.parse(await datei.text());
+    if (!g.b) throw new Error("kein Fragebogen-Format");
+    if (!confirm("Die Sicherung ersetzt alle aktuellen Eingaben. Fortfahren?")) return;
+    S = neuerZustand();
+    for (const id in g.b) if (B[id]) S.b[id] = Object.assign(leer(), g.b[id]);
+    if (g.aktiv && SICHTBAR.includes(g.aktiv)) S.aktiv = g.aktiv;
+    speichern(); zeigen(); $("#d-sicherung").close();
+  } catch (err) { alert("Die Datei konnte nicht gelesen werden: " + err.message); }
+  e.target.value = "";
+});
+$("#sich-loeschen").addEventListener("click", () => {
+  if (!confirm("Wirklich ALLE Eingaben und Notizen löschen? Das lässt sich nicht rückgängig machen (außer mit einer Sicherungsdatei).")) return;
+  S = neuerZustand(); speichern(); zeigen(); $("#d-sicherung").close();
+});
+
+/* ---------- Start ---------- */
+if (GAST) {
+  $("#kopf-titel").textContent = "Fragebogen";
+  $("#k-teilen").hidden = true;
+  $("#k-sicherung").hidden = true;
+  const zur = el("button", { class: "knopf haupt", text: "Antworten zurückschicken" });
+  zur.addEventListener("click", async () => {
+    const link = await zurueckLink();
+    $("#zurueck-link").value = link;
+    $("#zurueck-teilen").hidden = !navigator.share;
+    $("#d-zurueck").showModal();
+  });
+  document.querySelector(".schwebe").append(zur);
+  $("#zurueck-kopieren").addEventListener("click", e => kopieren($("#zurueck-link").value, e.currentTarget));
+  $("#zurueck-teilen").addEventListener("click", () => navigator.share({ title: "Ausgefüllter Fragebogen", url: $("#zurueck-link").value }).catch(() => {}));
+}
+// Link mit anderem #-Teil in denselben Tab eingefügt (z. B. Antwort-Link) → neu starten
+addEventListener("hashchange", () => { if (location.hash) location.reload(); });
+reiterBauen();
+zeigen();
+setStatus(!SPEICHER_OK ? "⚠ Browser erlaubt kein Speichern – bitte Sicherungsdatei nutzen" : (lesen() ? "geladen" : "neu"));
+importPruefen();
+</script>
+</body>
+</html>
